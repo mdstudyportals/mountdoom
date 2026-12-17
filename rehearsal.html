@@ -175,7 +175,11 @@ select{padding:8px 10px;border-radius:8px;border:1px solid #b69c5c;background:#f
 .gate{background:radial-gradient(120% 100% at 50% 0%,#3a0c0c,#120404);color:#ffe9c9;border:2px solid #ff6a3d;box-shadow:0 0 60px rgba(255,90,40,.45)}
 .gate h2{color:#ffb347;font-size:1.9rem;text-align:center;text-shadow:0 0 18px rgba(255,120,40,.8)}
 .choice{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid #c9b27a;background:#fffaf0;margin:6px 0;cursor:pointer;color:var(--ink)}
-.choice input{margin-top:4px;transform:scale(1.25)}
+.choice input{margin-top:0;transform:none}
+/* larger tick boxes and option circles everywhere in the exam (easier to see and to hit on a tablet) */
+input[type=checkbox],input[type=radio]{width:22px;height:22px;min-width:22px;margin:0;accent-color:#8b1a1a;cursor:pointer;flex:0 0 auto}
+@media (pointer:coarse){input[type=checkbox],input[type=radio]{width:26px;height:26px;min-width:26px}}
+.choice{align-items:center}
 .toast{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:120;background:#0e0f11;color:var(--gold2);border:1px solid var(--gold3);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);max-width:calc(90vw / var(--z,1));text-align:center}
 
 /* footer */
@@ -2373,7 +2377,7 @@ function handInHTML() {
   return `<div class="panel dark handin" style="margin-top:16px">
       <h3>Hand in your result</h3>
       <ol style="margin:0;padding-left:22px;line-height:1.7">
-        <li>Hand your signed exit slip to the proctor.</li>
+        <li>Write your verification code on your exit slip, sign it, and <b>surrender it to the facilitator</b>.</li>
         <li>Turn off airplane mode and connect to Wi-Fi.</li>
         <li>${ep ? 'Tap <b>Submit to my instructor</b> — it goes straight to your instructor and you get a receipt.' : `Tap a <b>Submit by email</b> button — it opens an email to ${esc(em)}; press <b>Send</b>.`}</li>
       </ol>
@@ -2602,7 +2606,7 @@ async function bootLoader() {
     $('#pStatus').textContent = s.label;
     const t0 = performance.now();
     try { await s.run(f => { palPct = done + s.w * f; $('#pPct').textContent = `Palantír charging · ${Math.round(palPct)}%`; }); }
-    catch (e) { const st = String(e && e.message || e) === 'storage'; $('#pStatus').innerHTML = st ? '<span class="err">This browser cannot save your progress (a private window, or a file viewer that is not a full browser). <b>Do not start — call the proctor.</b></span>' : `<span class="err">Loading failed (${esc(e.message || e)}). Call the proctor.</span>`; return; }
+    catch (e) { const st = String(e && e.message || e) === 'storage'; $('#pStatus').innerHTML = st ? '<span class="err">This browser cannot save your progress (a private window, or a file viewer that is not a full browser). <b>Do not start — call the facilitator.</b></span>' : `<span class="err">Loading failed (${esc(e.message || e)}). Call the facilitator.</span>`; return; }
     const wait = 650 - (performance.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait));
     done += s.w; palPct = done; $('#pPct').textContent = `Palantír charging · ${Math.round(done)}%`;
   }
@@ -2669,7 +2673,7 @@ async function doLogin() {
   }
   if (saved) {
     const pin = await modal({
-      title: 'A journey is already under way', body: `<p>This student number already has a saved exam on this device. Ask the proctor to enter the resume PIN.</p><label class="field">Proctor PIN<input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></label><div class="merr err"></div>`,
+      title: 'A journey is already under way', body: `<p>This student number already has a saved exam on this device. Ask the facilitator to enter the resume PIN.</p><label class="field">Facilitator PIN<input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></label><div class="merr err"></div>`,
       buttons: [{ label: 'Cancel', value: null, cls: 'ghost' }, { label: 'Resume', cls: 'primary', validate: ov => pinOk(ov.querySelector('#pinIn').value) ? true : 'Incorrect PIN.', value: true }]
     });
     if (!pin) return;
@@ -2709,14 +2713,14 @@ function renderChecks() {
     <div class="col">
       <div class="row"><button class="btn" id="btnBell">Ring the bell (earphones)</button><span id="bellOk" class="muted small">Put your earphones on and tap. On a tablet, switch off silent mode first.</span></div>
       <div class="row"><button class="btn" id="btnFs">Enter full screen</button><span class="muted small">Stay in full screen for the whole exam.</span></div>
-      <div class="${narrow || phone ? 'err' : 'muted small'}">${phone ? 'This looks like a phone. Phones are not allowed: use a laptop or a tablet. Call the proctor if this is wrong.' : narrow ? 'Your screen is narrower than 768 px. Turn the device sideways (landscape) or use a laptop or tablet.' : 'Screen size OK.'}</div>
-      <button class="btn primary" id="btnChecksDone">Continue</button>${phone ? '<button class="btn small ghost" id="btnOverride">Proctor override</button>' : ''}
+      <div class="${narrow || phone ? 'err' : 'muted small'}">${phone ? 'This looks like a phone. Phones are not allowed: use a laptop or a tablet. Call the facilitator if this is wrong.' : narrow ? 'Your screen is narrower than 768 px. Turn the device sideways (landscape) or use a laptop or tablet.' : 'Screen size OK.'}</div>
+      <button class="btn primary" id="btnChecksDone">Continue</button>${phone ? '<button class="btn small ghost" id="btnOverride">Facilitator override</button>' : ''}
     </div></div></div>`;
   $('#btnBell').onclick = () => { ringBell(); $('#bellOk').textContent = 'Did you hear three chimes? If not, check your earphones, the volume and silent mode.'; integrity('audio-test'); };
   $('#btnFs').onclick = requestFullscreen;
   let allowed = !phone;
-  $('#btnChecksDone').onclick = () => { if (!allowed) return toast('Phones are not allowed. Call the proctor.'); S.phase = 'oath'; save(); renderOath(); };
-  const ovr = $('#btnOverride'); if (ovr) ovr.onclick = async () => { const ok = await modal({ title: 'Proctor override', body: '<label class="field">Proctor PIN<input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></label><div class="merr err"></div>', buttons: [{ label: 'Cancel', value: false, cls: 'ghost' }, { label: 'Allow this device', cls: 'primary', validate: ov => pinOk(ov.querySelector('#pinIn').value) ? true : 'Incorrect PIN.', value: true }] }); if (ok) { allowed = true; integrity('phone-override'); toast('Device allowed by the proctor.'); } };
+  $('#btnChecksDone').onclick = () => { if (!allowed) return toast('Phones are not allowed. Call the facilitator.'); S.phase = 'oath'; save(); renderOath(); };
+  const ovr = $('#btnOverride'); if (ovr) ovr.onclick = async () => { const ok = await modal({ title: 'Facilitator override', body: '<label class="field">Facilitator PIN<input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></label><div class="merr err"></div>', buttons: [{ label: 'Cancel', value: false, cls: 'ghost' }, { label: 'Allow this device', cls: 'primary', validate: ov => pinOk(ov.querySelector('#pinIn').value) ? true : 'Incorrect PIN.', value: true }] }); if (ok) { allowed = true; integrity('phone-override'); toast('Device allowed by the facilitator.'); } };
 }
 function ringBell() {
   try {
@@ -2772,7 +2776,7 @@ function orientationHTML() {
   <tr><th colspan="3">The whole road</th><th class="n">100</th></tr></table>
   ${scheduleLine() ? `<p class="small" style="font-weight:700;color:var(--red)">Exam window: ${scheduleLine()}. If the window closes while you play, your quest ends where you stand.</p>` : ''}
   <h3>When you escape</h3>
-  <p>You will see your Mithril, your badges and a 12-character verification code. Write the code on the exit slip and sign it. Then turn off airplane mode and tap <b>Submit to my instructor</b> — your result goes straight to your instructor and you get a receipt. Sign out with the farewell of the Elves.</p>`;
+  <p>You will see your Mithril, your badges and a 12-character verification code. Write the code on your exit slip, sign it, and surrender it to the facilitator. Then turn off airplane mode and tap <b>Submit to my instructor</b> — your result goes straight to your instructor and you get a receipt. Sign out with the farewell of the Elves.</p>`;
 }
 function renderOrientation() {
   showOnline();
@@ -2830,7 +2834,7 @@ function renderStartKey() {
   showOnline();
   $('#main').innerHTML = `<div class="screen centered"><div class="panel narrow center">
     <h2>The Road Goes Ever On</h2>
-    <p>Wait for the proctor to announce the start key, then type it below.</p>
+    <p>Wait for the facilitator to announce the start key, then type it below.</p>
     <input id="keyIn" maxlength="8" autocomplete="off" style="font-family:var(--serif);font-size:2rem;text-align:center;width:220px;letter-spacing:.3em;text-transform:uppercase;padding:8px;border-radius:10px;border:2px solid var(--gold3)">
     <div class="err" id="keyErr"></div>
     <p id="winMsg" class="small" style="font-weight:700;color:var(--red)"></p>
@@ -2843,7 +2847,7 @@ function renderStartKey() {
   };
   const winT = setInterval(tickWin, 1000); tickWin();
   $('#btnKey').onclick = () => {
-    if (!S.test && !keyOk($('#keyIn').value)) { $('#keyErr').textContent = 'That is not the key. Wait for the proctor.'; integrity('wrong-start-key'); return; }
+    if (!S.test && !keyOk($('#keyIn').value)) { $('#keyErr').textContent = 'That is not the key. Wait for the facilitator.'; integrity('wrong-start-key'); return; }
     if (windowState() === 'before' || windowState() === 'after') { $('#keyErr').textContent = 'The exam window is not open.'; return; }
     requestFullscreen();
     S.phase = 'quest'; S.started = Date.now(); S.ch = 0; log('Quest started'); save();
